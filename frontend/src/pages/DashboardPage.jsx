@@ -30,6 +30,11 @@ function DashboardPage({ setIsLoggedIn }) {
     const activeRole = isCustom ? customTopic.trim() : role;
     const quizActive = questions.length > 0 && !result;
 
+    const handleRoleChange = (value) => {
+        setRole(value);
+        setCustomTopic("");
+    };
+
     const handleAuthFailure = useCallback(() => {
         localStorage.removeItem("token");
         setIsLoggedIn(false);
@@ -118,7 +123,7 @@ function DashboardPage({ setIsLoggedIn }) {
                 {!quizActive && !result && (
                     <SessionSetup
                         role={role}
-                        onRoleChange={setRole}
+                        onRoleChange={handleRoleChange}
                         isCustom={isCustom}
                         customTopic={customTopic}
                         onCustomTopicChange={setCustomTopic}

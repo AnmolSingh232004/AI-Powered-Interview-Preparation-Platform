@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import {
     Box,
     Button,
@@ -101,16 +100,16 @@ function SessionSetup({
                         onChange={(e) => onRoleChange(e.target.value)}
                         sx={{ minWidth: 220, fontSize: 14 }}
                     >
-                        {ROLE_GROUPS.map((group) => (
-                            <Fragment key={group.label}>
-                                <ListSubheader sx={subheaderSx}>{group.label}</ListSubheader>
-                                {group.topics.map((topic) => (
-                                    <MenuItem key={topic} value={topic} sx={{ fontSize: 14 }}>
-                                        {topic}
-                                    </MenuItem>
-                                ))}
-                            </Fragment>
-                        ))}
+                        {ROLE_GROUPS.flatMap((group) => [
+                            <ListSubheader key={group.label} sx={subheaderSx}>
+                                {group.label}
+                            </ListSubheader>,
+                            ...group.topics.map((topic) => (
+                                <MenuItem key={topic} value={topic} sx={{ fontSize: 14 }}>
+                                    {topic}
+                                </MenuItem>
+                            )),
+                        ])}
                         <Divider sx={{ my: 0.5, borderColor: "#27272a" }} />
                         <MenuItem value={CUSTOM_TOPIC} sx={{ fontSize: 14 }}>
                             Custom Topic...
