@@ -27,17 +27,35 @@ function LoginPage({ setIsLoggedIn }) {
                 body: JSON.stringify({ email, password }),
             });
 
+            const raw = await response.text();
+
             if (!response.ok) {
-                throw new Error("Invalid credentials");
+                let message = raw;
+                try {
+                    const data = JSON.parse(raw);
+                    message = data.message || raw;
+                } catch (parseError) {
+                    // plain text or empty response - use raw text as-is
+                }
+                setError(message || "Invalid email or password");
+                return;
             }
 
-            const data = await response.json();
+            let data = {};
+            if (raw) {
+                try {
+                    data = JSON.parse(raw);
+                } catch (parseError) {
+                    // empty or non-JSON success body
+                }
+            }
+
             localStorage.setItem("token", data.token);
             setIsLoggedIn(true);
             navigate("/dashboard");
 
         } catch {
-            setError("Invalid email or password");
+            setError("Unable to reach server. Please try again.");
         }
     };
 

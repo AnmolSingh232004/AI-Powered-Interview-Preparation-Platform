@@ -16,6 +16,16 @@ import {
     FormControlLabel,
 } from "@mui/material";
 
+const readErrorMessage = async (res, fallback) => {
+    const raw = await res.text();
+    try {
+        const data = JSON.parse(raw);
+        return data.message || raw || fallback;
+    } catch (parseError) {
+        return raw || fallback;
+    }
+};
+
 function DashboardPage({ setIsLoggedIn }) {
     const [role, setRole] = useState("Java Backend");
     const [difficulty, setDifficulty] = useState("Intermediate");
@@ -27,6 +37,7 @@ function DashboardPage({ setIsLoggedIn }) {
 
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState(null);
+    const [error, setError] = useState("");
 
     const navigate = useNavigate();
 
@@ -45,33 +56,50 @@ function DashboardPage({ setIsLoggedIn }) {
     const generateQuestions = async () => {
         setLoading(true);
         setResult(null);
+        setError("");
 
         const token = localStorage.getItem("token");
 
-        const res = await fetch(
-            import.meta.env.VITE_API_URL+ "/api/interview/questions",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: "Bearer " + token,
-                },
-                body: JSON.stringify({ role, difficulty, count }),
+        try {
+            const res = await fetch(
+                import.meta.env.VITE_API_URL+ "/api/interview/questions",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + token,
+                    },
+                    body: JSON.stringify({ role, difficulty, count }),
+                }
+            );
+
+            if (res.status === 401 || res.status === 403) {
+                setLoading(false);
+                handleAuthFailure();
+                return;
             }
-        );
 
-        if (res.status === 401 || res.status === 403) {
+            if (!res.ok) {
+                setError(
+                    await readErrorMessage(
+                        res,
+                        "Unable to generate questions. Please try again."
+                    )
+                );
+                setLoading(false);
+                return;
+            }
+
+            const data = await res.json();
+
+            setQuestions(data);
+            setAnswers(new Array(data.length).fill(-1)); // 🔥 important
+            setCurrentQuestionIndex(0);
             setLoading(false);
-            handleAuthFailure();
-            return;
+        } catch (err) {
+            setError("Unable to reach server. Please try again.");
+            setLoading(false);
         }
-
-        const data = await res.json();
-
-        setQuestions(data);
-        setAnswers(new Array(data.length).fill(-1)); // 🔥 important
-        setCurrentQuestionIndex(0);
-        setLoading(false);
     };
 
     const handleOptionSelect = (optionIndex) => {
@@ -83,32 +111,48 @@ function DashboardPage({ setIsLoggedIn }) {
     };
 
     const submitTest = async () => {
+        setError("");
+
         const token = localStorage.getItem("token");
 
-        const res = await fetch(
-            import.meta.env.VITE_API_URL + "/api/interview/submit",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: "Bearer " + token,
-                },
-                body: JSON.stringify({
-                    role,
-                    difficulty,
-                    questions,
-                    answers,
-                }),
+        try {
+            const res = await fetch(
+                import.meta.env.VITE_API_URL + "/api/interview/submit",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + token,
+                    },
+                    body: JSON.stringify({
+                        role,
+                        difficulty,
+                        questions,
+                        answers,
+                    }),
+                }
+            );
+
+            if (res.status === 401 || res.status === 403) {
+                handleAuthFailure();
+                return;
             }
-        );
 
-        if (res.status === 401 || res.status === 403) {
-            handleAuthFailure();
-            return;
+            if (!res.ok) {
+                setError(
+                    await readErrorMessage(
+                        res,
+                        "Unable to submit test. Please try again."
+                    )
+                );
+                return;
+            }
+
+            const data = await res.json();
+            setResult(data);
+        } catch (err) {
+            setError("Unable to reach server. Please try again.");
         }
-
-        const data = await res.json();
-        setResult(data);
     };
 
     const currentQuestion = questions[currentQuestionIndex];
@@ -179,6 +223,12 @@ function DashboardPage({ setIsLoggedIn }) {
                             ? "Generating..."
                             : "⚡ Generate Questions"}
                     </Button>
+
+                    {error && (
+                        <Typography color="error" mt={2}>
+                            {error}
+                        </Typography>
+                    )}
 
                     {/* QUESTION VIEW */}
                     {currentQuestion && !result && (

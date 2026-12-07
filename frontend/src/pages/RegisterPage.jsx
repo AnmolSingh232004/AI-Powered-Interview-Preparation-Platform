@@ -51,7 +51,7 @@ function RegisterPage() {
             navigate("/login");
 
         } catch (err) {
-            setError("User already exists or invalid data");
+            setError("Unable to reach server. Please try again.");
         }
     };
 
