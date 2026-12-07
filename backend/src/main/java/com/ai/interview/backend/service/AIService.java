@@ -5,7 +5,10 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
@@ -29,21 +32,31 @@ public class AIService {
     @Value("${ai.model:openai/gpt-oss-120b}")
     private String model = "openai/gpt-oss-120b";
 
-    /* ===================== MCQ GENERATION ===================== */
-
     public List<McqQuestionDto> generateMcqQuestionsFromAI(
             String role,
             String difficulty,
             int count,
             List<String> topics
     ) {
-
         String prompt = buildMcqPrompt(role, difficulty, count, topics);
         String rawResponse = callAI(prompt);
         return parseAndValidateMcqs(rawResponse);
     }
 
-    /* ===================== AI FEEDBACK ===================== */
+    public List<String> generateTopicsForRole(String role) {
+        String rawResponse = callAI(buildTopicsPrompt(role));
+        try {
+            return objectMapper.readValue(
+                    cleanJson(rawResponse),
+                    new TypeReference<List<String>>() {}
+            );
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "Invalid topic list returned by AI:\n" + rawResponse,
+                    e
+            );
+        }
+    }
 
     public String generateFeedbackFromAI(
             String role,
@@ -53,62 +66,18 @@ public class AIService {
             int score,
             int totalQuestions
     ) {
-
-        StringBuilder sb = new StringBuilder();
-
-        sb.append("""
-        You are a senior technical interview coach.
-
-        CONTEXT:
-        Role: %s
-        Difficulty: %s
-        Score: %d / %d
-
-        User answers are index-based (0–3).
-        -1 means skipped.
-
-        QUESTIONS & ANSWERS:
-        """.formatted(role, difficulty, score, totalQuestions));
-
-        for (int i = 0; i < questions.size(); i++) {
-            sb.append("""
-            Q%d: %s
-            User Answer Index: %d
-
-            """.formatted(
-                    i + 1,
-                    questions.get(i).getQuestion(),
-                    userAnswers.get(i)
-            ));
-        }
-
-        sb.append("""
-        TASK:
-        Provide structured interview feedback.
-
-        RULES:
-        - No correct answers
-        - No AI mention
-        - Max 250 words
-        - Clear headings & bullet points
-
-        FORMAT:
-
-        ## Overall Performance
-        ## Strengths
-        ## Areas to Improve
-        ## Skipped Questions
-        ## Actionable Suggestions
-        """);
-
-        return callAI(sb.toString());
+        String prompt = buildFeedbackPrompt(
+                role,
+                difficulty,
+                questions,
+                userAnswers,
+                score,
+                totalQuestions
+        );
+        return callAI(prompt);
     }
 
-
-    /* ===================== SHARED AI CALL ===================== */
-
     private String callAI(String prompt) {
-
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setBearerAuth(apiKey);
@@ -120,16 +89,11 @@ public class AIService {
                 )
         );
 
-        HttpEntity<Map<String, Object>> entity =
-                new HttpEntity<>(requestBody, headers);
+        HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
 
         ResponseEntity<Map> response;
         try {
-            response = restTemplate.postForEntity(
-                    apiUrl,
-                    entity,
-                    Map.class
-            );
+            response = restTemplate.postForEntity(apiUrl, entity, Map.class);
         } catch (RestClientException ex) {
             throw new IllegalStateException(
                     "AI service request failed: " + ex.getMessage(),
@@ -146,16 +110,10 @@ public class AIService {
             throw new IllegalStateException("AI service returned an empty response");
         }
 
-        Map<String, Object> choice =
-                (Map<String, Object>) choices.get(0);
-
-        Map<String, Object> message =
-                (Map<String, Object>) choice.get("message");
-
+        Map<String, Object> choice = (Map<String, Object>) choices.get(0);
+        Map<String, Object> message = (Map<String, Object>) choice.get("message");
         return message.get("content").toString();
     }
-
-    /* ===================== PARSING ===================== */
 
     String cleanJson(String raw) {
         if (raw == null) {
@@ -178,27 +136,24 @@ public class AIService {
     }
 
     private List<McqQuestionDto> parseAndValidateMcqs(String rawJson) {
-
         try {
             String json = cleanJson(rawJson);
 
-            List<McqQuestionDto> questions =
-                    objectMapper.readValue(
-                            json,
-                            new TypeReference<List<McqQuestionDto>>() {}
-                    );
+            List<McqQuestionDto> questions = objectMapper.readValue(
+                    json,
+                    new TypeReference<List<McqQuestionDto>>() {}
+            );
 
-            for (McqQuestionDto q : questions) {
-                if (q.getOptions() == null || q.getOptions().size() != 4) {
+            for (McqQuestionDto question : questions) {
+                if (question.getOptions() == null || question.getOptions().size() != 4) {
                     throw new IllegalStateException("Each question must have exactly 4 options");
                 }
-                if (q.getCorrectOptionIndex() < 0 || q.getCorrectOptionIndex() > 3) {
+                if (question.getCorrectOptionIndex() < 0 || question.getCorrectOptionIndex() > 3) {
                     throw new IllegalStateException("Correct option index must be 0-3");
                 }
             }
 
             return questions;
-
         } catch (Exception e) {
             throw new IllegalStateException(
                     "Invalid AI MCQ JSON:\n" + rawJson,
@@ -207,15 +162,12 @@ public class AIService {
         }
     }
 
-    /* ===================== PROMPTS ===================== */
-
     private String buildMcqPrompt(
             String role,
             String difficulty,
             int count,
             List<String> topics
     ) {
-
         return String.format("""
         You are a senior technical interviewer.
 
@@ -248,9 +200,8 @@ public class AIService {
         );
     }
 
-    public List<String> generateTopicsForRole(String role) {
-
-        String prompt = String.format("""
+    private String buildTopicsPrompt(String role) {
+        return String.format("""
         You are a senior technical interviewer.
 
         TASK:
@@ -265,22 +216,63 @@ public class AIService {
         FORMAT:
         ["Topic 1", "Topic 2", "Topic 3"]
         """, role);
-
-        String raw = callAI(prompt);
-
-        try {
-            String json = cleanJson(raw);
-            return objectMapper.readValue(
-                    json,
-                    new TypeReference<List<String>>() {}
-            );
-        } catch (Exception e) {
-            throw new IllegalStateException(
-                    "Invalid topic list returned by AI:\n" + raw,
-                    e
-            );
-        }
     }
 
+    private String buildFeedbackPrompt(
+            String role,
+            String difficulty,
+            List<McqQuestionDto> questions,
+            List<Integer> userAnswers,
+            int score,
+            int totalQuestions
+    ) {
+        StringBuilder prompt = new StringBuilder();
 
+        prompt.append("""
+        You are a senior technical interview coach.
+
+        CONTEXT:
+        Role: %s
+        Difficulty: %s
+        Score: %d / %d
+
+        User answers are index-based (0–3).
+        -1 means skipped.
+
+        QUESTIONS & ANSWERS:
+        """.formatted(role, difficulty, score, totalQuestions));
+
+        for (int i = 0; i < questions.size(); i++) {
+            prompt.append("""
+            Q%d: %s
+            User Answer Index: %d
+
+            """.formatted(
+                    i + 1,
+                    questions.get(i).getQuestion(),
+                    userAnswers.get(i)
+            ));
+        }
+
+        prompt.append("""
+        TASK:
+        Provide structured interview feedback.
+
+        RULES:
+        - No correct answers
+        - No AI mention
+        - Max 250 words
+        - Clear headings & bullet points
+
+        FORMAT:
+
+        ## Overall Performance
+        ## Strengths
+        ## Areas to Improve
+        ## Skipped Questions
+        ## Actionable Suggestions
+        """);
+
+        return prompt.toString();
+    }
 }

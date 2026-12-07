@@ -3,12 +3,15 @@ package com.ai.interview.backend.DTO;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class GenerateQuestionsRequest {
+
     @NotBlank(message = "Role is required")
     private String role;
 

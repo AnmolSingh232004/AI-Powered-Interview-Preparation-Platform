@@ -17,7 +17,10 @@ const getStrength = (password) => {
     if (password.length < 6) {
         return { label: "Weak", value: 33, color: "#f87171" };
     }
-    if (password.length >= 10 || (/[a-zA-Z]/.test(password) && /\d/.test(password))) {
+    if (
+        password.length >= 10 ||
+        (/[a-zA-Z]/.test(password) && /\d/.test(password))
+    ) {
         return { label: "Strong", value: 100, color: "#34d399" };
     }
     return { label: "Fair", value: 66, color: "#fbbf24" };

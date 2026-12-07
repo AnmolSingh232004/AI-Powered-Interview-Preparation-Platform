@@ -1,9 +1,9 @@
-import { Routes, Route, Navigate } from "react-router-dom";
 import { useState } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
-import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
+import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 
 const theme = createTheme({
@@ -95,42 +95,36 @@ const theme = createTheme({
 });
 
 function App() {
-
-    // Sync state with localStorage once on app load (lazy initializer avoids an effect)
     const [isLoggedIn, setIsLoggedIn] = useState(
-        () => !!localStorage.getItem("token")
+        () => Boolean(localStorage.getItem("token"))
     );
 
     return (
         <ThemeProvider theme={theme}>
             <CssBaseline />
             <Routes>
-
-                <Route path="/login"
+                <Route
+                    path="/login"
                     element={
-                        isLoggedIn
-                            ? <Navigate to="/dashboard" />
-                            : <LoginPage setIsLoggedIn={setIsLoggedIn} />
+                        isLoggedIn ? (
+                            <Navigate to="/dashboard" />
+                        ) : (
+                            <LoginPage setIsLoggedIn={setIsLoggedIn} />
+                        )
                     }
                 />
-
                 <Route
                     path="/dashboard"
                     element={
-                        isLoggedIn
-                            ? <DashboardPage setIsLoggedIn={setIsLoggedIn} />
-                            : <Navigate to="/login" />
+                        isLoggedIn ? (
+                            <DashboardPage setIsLoggedIn={setIsLoggedIn} />
+                        ) : (
+                            <Navigate to="/login" />
+                        )
                     }
                 />
-
-                <Route
-                    path="/register"
-                    element={<RegisterPage />}
-                />
-
-
+                <Route path="/register" element={<RegisterPage />} />
                 <Route path="*" element={<Navigate to="/login" />} />
-
             </Routes>
         </ThemeProvider>
     );

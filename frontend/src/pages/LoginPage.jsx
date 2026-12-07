@@ -15,6 +15,10 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const DEMO_EMAIL = "demo@interviewai.dev";
 const DEMO_PASSWORD = "demo123";
+const DEMO_CREDENTIALS = {
+    email: DEMO_EMAIL,
+    password: DEMO_PASSWORD,
+};
 
 function LoginPage({ setIsLoggedIn }) {
     const [email, setEmail] = useState("");
@@ -41,6 +45,12 @@ function LoginPage({ setIsLoggedIn }) {
         navigate("/dashboard");
     };
 
+    const requestLogin = (credentials) =>
+        apiRequest("/api/auth/login", {
+            method: "POST",
+            body: credentials,
+        });
+
     const login = async () => {
         setError("");
 
@@ -56,10 +66,7 @@ function LoginPage({ setIsLoggedIn }) {
         setSubmitting(true);
 
         try {
-            const data = await apiRequest("/api/auth/login", {
-                method: "POST",
-                body: { email, password },
-            });
+            const data = await requestLogin({ email, password });
             if (!data.token) {
                 throw new Error("Invalid email or password");
             }
@@ -83,32 +90,21 @@ function LoginPage({ setIsLoggedIn }) {
         setPassword(DEMO_PASSWORD);
         setSubmitting(true);
 
-        const credentials = {
-            email: DEMO_EMAIL,
-            password: DEMO_PASSWORD,
-        };
-
         try {
             let data;
             try {
-                data = await apiRequest("/api/auth/login", {
-                    method: "POST",
-                    body: credentials,
-                });
+                data = await requestLogin(DEMO_CREDENTIALS);
             } catch (err) {
                 if (err.status !== 401) throw err;
                 try {
                     await apiRequest("/api/auth/register", {
                         method: "POST",
-                        body: credentials,
+                        body: DEMO_CREDENTIALS,
                     });
                 } catch {
-                    // Demo user may already exist; retry login regardless.
+                    // Account may already exist; retry login.
                 }
-                data = await apiRequest("/api/auth/login", {
-                    method: "POST",
-                    body: credentials,
-                });
+                data = await requestLogin(DEMO_CREDENTIALS);
             }
 
             if (!data.token) {
@@ -266,7 +262,7 @@ function LoginPage({ setIsLoggedIn }) {
                                 fontFamily: "monospace",
                             }}
                         >
-                            demo@interviewai.dev / demo123
+                            {DEMO_EMAIL} / {DEMO_PASSWORD}
                         </Typography>
                     </Box>
                     <Button

@@ -16,13 +16,3 @@ public class UserController {
         return "Hello " + authentication.getName();
     }
 }
-
-//Controller → handles HTTP
-//
-//Service → business logic
-//
-//JwtService → token logic
-//
-//JwtAuthFilter → request authentication
-//
-//SecurityConfig → wiring

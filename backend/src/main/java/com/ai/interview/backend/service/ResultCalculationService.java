@@ -15,7 +15,6 @@ public class ResultCalculationService {
     private final AIService aiService;
 
     public ScoreEvaluationDto evaluate(McqEvaluationRequest request) {
-
         List<McqQuestionDto> questions = request.getQuestions();
         List<Integer> answers = request.getAnswers();
 
@@ -24,9 +23,10 @@ public class ResultCalculationService {
         }
 
         int score = 0;
-
         for (int i = 0; i < questions.size(); i++) {
-            if (answers.get(i) == -1) continue;
+            if (answers.get(i) == -1) {
+                continue;
+            }
             if (questions.get(i).getCorrectOptionIndex() == answers.get(i)) {
                 score++;
             }
@@ -34,8 +34,6 @@ public class ResultCalculationService {
 
         int total = questions.size();
         double percentage = (double) score / total * 100;
-
-        // ✅ NOW role is available
         String aiFeedback = aiService.generateFeedbackFromAI(
                 request.getRole(),
                 request.getDifficulty(),
@@ -45,11 +43,6 @@ public class ResultCalculationService {
                 total
         );
 
-        return new ScoreEvaluationDto(
-                total,
-                score,
-                percentage,
-                aiFeedback
-        );
+        return new ScoreEvaluationDto(total, score, percentage, aiFeedback);
     }
 }

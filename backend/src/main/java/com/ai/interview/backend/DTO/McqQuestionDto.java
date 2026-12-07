@@ -1,6 +1,8 @@
 package com.ai.interview.backend.DTO;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
@@ -8,11 +10,10 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class McqQuestionDto {
+
     private String question;
 
-    // List of options will be always of size = 4
     private List<String> options;
 
-    // Index of correct opiton 0 based
     private int correctOptionIndex;
 }

@@ -12,5 +12,4 @@ public class ScoreEvaluationDto {
     private int correctAnswers;
     private double scorePercentage;
     private String aiFeedback;
-
 }

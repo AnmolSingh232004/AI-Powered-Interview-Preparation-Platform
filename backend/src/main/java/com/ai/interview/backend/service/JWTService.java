@@ -1,17 +1,19 @@
 package com.ai.interview.backend.service;
 
+import com.ai.interview.backend.entity.User;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import com.ai.interview.backend.entity.User;
 
 import java.util.Date;
 
 @Service
 public class JWTService {
+
+    private static final long TOKEN_TTL_MILLIS = 60L * 60 * 1000;
 
     @Value("${jwt.secret}")
     private String secretKey;
@@ -28,13 +30,13 @@ public class JWTService {
         }
     }
 
-    public String generateToken(User user){
+    public String generateToken(User user) {
         return Jwts.builder()
-                .setSubject(user.getEmail()) // identifier is email for a user
-                .claim("role", user.getRole()) // role of user i.e admin or user
-                .setIssuedAt(new Date()) // current time exactly
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60)) // 1 hour in milliseconds
-                .signWith(Keys.hmacShaKeyFor(secretKey.getBytes()), SignatureAlgorithm.HS256) // singing token
+                .setSubject(user.getEmail())
+                .claim("role", user.getRole())
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + TOKEN_TTL_MILLIS))
+                .signWith(Keys.hmacShaKeyFor(secretKey.getBytes()), SignatureAlgorithm.HS256)
                 .compact();
     }
 

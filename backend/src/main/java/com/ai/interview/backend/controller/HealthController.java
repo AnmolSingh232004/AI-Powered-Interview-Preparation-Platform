@@ -13,8 +13,7 @@ import java.util.Map;
 public class HealthController {
 
     @GetMapping
-    public Map<String, String>  health() {
+    public Map<String, String> health() {
         return Map.of("status", "Backend is running");
     }
-
 }

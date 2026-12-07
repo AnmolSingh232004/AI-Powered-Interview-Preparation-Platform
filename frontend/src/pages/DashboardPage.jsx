@@ -95,6 +95,41 @@ function DashboardPage({ setIsLoggedIn }) {
     const activeRole = isCustom ? customTopic.trim() : role;
     const quizActive = questions.length > 0 && !result;
 
+    useEffect(() => {
+        elapsedRef.current = elapsed;
+    }, [elapsed]);
+
+    useEffect(() => {
+        if (questions.length === 0 || result) return undefined;
+        const intervalId = setInterval(() => setElapsed((prev) => prev + 1), 1000);
+        return () => clearInterval(intervalId);
+    }, [questions.length, result]);
+
+    useEffect(() => {
+        if (questions.length === 0 || result) return;
+        sessionStorage.setItem(
+            ACTIVE_SESSION_KEY,
+            JSON.stringify({
+                questions,
+                answers,
+                flagged,
+                currentQuestionIndex: currentIndex,
+                activeRole,
+                difficulty,
+                timedMode,
+            })
+        );
+    }, [
+        questions,
+        answers,
+        flagged,
+        currentIndex,
+        activeRole,
+        difficulty,
+        timedMode,
+        result,
+    ]);
+
     const handleRoleChange = (value) => {
         setRole(value);
         setCustomTopic("");
@@ -171,66 +206,29 @@ function DashboardPage({ setIsLoggedIn }) {
             prev.map((value, position) => (position === index ? !value : value))
         );
 
-    const retakeQuiz = () => {
-        setAnswers(new Array(questions.length).fill(-1));
-        setFlagged(new Array(questions.length).fill(false));
+    const beginAttempt = (nextQuestions) => {
+        setQuestions(nextQuestions);
+        setAnswers(new Array(nextQuestions.length).fill(-1));
+        setFlagged(new Array(nextQuestions.length).fill(false));
         setCurrentIndex(0);
         setResult(null);
         setError("");
         setElapsed(0);
     };
 
-    const retryMissed = (missedQuestions) => {
-        setQuestions(missedQuestions);
-        setAnswers(new Array(missedQuestions.length).fill(-1));
-        setFlagged(new Array(missedQuestions.length).fill(false));
-        setCurrentIndex(0);
-        setResult(null);
-        setError("");
-        setElapsed(0);
-    };
+    const retakeQuiz = () => beginAttempt(questions);
+
+    const retryMissed = (missedQuestions) => beginAttempt(missedQuestions);
 
     const resetSession = () => {
         clearActiveSession();
-        setQuestions([]);
-        setAnswers([]);
-        setFlagged([]);
-        setCurrentIndex(0);
-        setResult(null);
-        setError("");
-        setElapsed(0);
+        beginAttempt([]);
     };
 
     const clearHistory = () => {
         localStorage.removeItem(HISTORY_KEY);
         setHistory([]);
     };
-
-    useEffect(() => {
-        elapsedRef.current = elapsed;
-    }, [elapsed]);
-
-    useEffect(() => {
-        if (questions.length === 0 || result) return undefined;
-        const intervalId = setInterval(() => setElapsed((prev) => prev + 1), 1000);
-        return () => clearInterval(intervalId);
-    }, [questions.length, result]);
-
-    useEffect(() => {
-        if (questions.length === 0 || result) return;
-        sessionStorage.setItem(
-            ACTIVE_SESSION_KEY,
-            JSON.stringify({
-                questions,
-                answers,
-                flagged,
-                currentQuestionIndex: currentIndex,
-                activeRole,
-                difficulty,
-                timedMode,
-            })
-        );
-    }, [questions, answers, flagged, currentIndex, activeRole, difficulty, timedMode, result]);
 
     return (
         <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
