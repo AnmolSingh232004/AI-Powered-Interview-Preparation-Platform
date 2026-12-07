@@ -11,6 +11,7 @@ import {
     Stack,
     Typography,
 } from "@mui/material";
+import { apiRequest } from "../api";
 
 const ROLES = [
     "Java Backend",
@@ -24,14 +25,20 @@ const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"];
 
 const COUNTS = [5, 10, 15, 20];
 
-const readErrorMessage = async (res, fallback) => {
-    const raw = await res.text();
-    try {
-        const data = JSON.parse(raw);
-        return data.message || raw || fallback;
-    } catch {
-        return raw || fallback;
-    }
+const panelSx = {
+    bgcolor: "#111113",
+    border: "1px solid #27272a",
+    borderRadius: 2,
+};
+
+const errorSx = {
+    mt: 2,
+    p: 1.5,
+    borderRadius: 1.5,
+    border: "1px solid rgba(248,113,113,0.25)",
+    bgcolor: "rgba(248,113,113,0.08)",
+    color: "#f87171",
+    fontSize: 13,
 };
 
 const formatTime = (totalSeconds) => {
@@ -152,6 +159,8 @@ function DashboardPage({ setIsLoggedIn }) {
     const [result, setResult] = useState(null);
     const [error, setError] = useState("");
     const [elapsed, setElapsed] = useState(0);
+    const [showSubmitWarning, setShowSubmitWarning] = useState(false);
+    const [copied, setCopied] = useState(false);
 
     const navigate = useNavigate();
 
@@ -174,6 +183,18 @@ function DashboardPage({ setIsLoggedIn }) {
         setResult(null);
         setError("");
         setElapsed(0);
+        setShowSubmitWarning(false);
+        setCopied(false);
+    };
+
+    const retakeQuiz = () => {
+        setAnswers(new Array(questions.length).fill(-1));
+        setCurrentQuestionIndex(0);
+        setResult(null);
+        setError("");
+        setElapsed(0);
+        setShowSubmitWarning(false);
+        setCopied(false);
     };
 
     const generateQuestions = async () => {
@@ -181,47 +202,24 @@ function DashboardPage({ setIsLoggedIn }) {
         setResult(null);
         setError("");
         setElapsed(0);
-
-        const token = localStorage.getItem("token");
+        setShowSubmitWarning(false);
 
         try {
-            const res = await fetch(
-                import.meta.env.VITE_API_URL + "/api/interview/questions",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: "Bearer " + token,
-                    },
-                    body: JSON.stringify({ role, difficulty, count }),
-                }
-            );
-
-            if (res.status === 401 || res.status === 403) {
-                setLoading(false);
-                handleAuthFailure();
-                return;
-            }
-
-            if (!res.ok) {
-                setError(
-                    await readErrorMessage(
-                        res,
-                        "Unable to generate questions. Please try again."
-                    )
-                );
-                setLoading(false);
-                return;
-            }
-
-            const data = await res.json();
+            const data = await apiRequest("/api/interview/questions", {
+                method: "POST",
+                token: localStorage.getItem("token"),
+                onAuthFailure: handleAuthFailure,
+                body: { role, difficulty, count },
+            });
 
             setQuestions(data);
             setAnswers(new Array(data.length).fill(-1));
             setCurrentQuestionIndex(0);
-            setLoading(false);
-        } catch {
-            setError("Unable to reach server. Please try again.");
+        } catch (err) {
+            if (err.message !== "Session expired") {
+                setError(err.message);
+            }
+        } finally {
             setLoading(false);
         }
     };
@@ -237,47 +235,29 @@ function DashboardPage({ setIsLoggedIn }) {
     const submitTest = useCallback(async () => {
         setError("");
 
-        const token = localStorage.getItem("token");
-
         try {
-            const res = await fetch(
-                import.meta.env.VITE_API_URL + "/api/interview/submit",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: "Bearer " + token,
-                    },
-                    body: JSON.stringify({
-                        role,
-                        difficulty,
-                        questions,
-                        answers,
-                    }),
-                }
-            );
+            const data = await apiRequest("/api/interview/submit", {
+                method: "POST",
+                token: localStorage.getItem("token"),
+                onAuthFailure: handleAuthFailure,
+                body: { role, difficulty, questions, answers },
+            });
 
-            if (res.status === 401 || res.status === 403) {
-                handleAuthFailure();
-                return;
-            }
-
-            if (!res.ok) {
-                setError(
-                    await readErrorMessage(
-                        res,
-                        "Unable to submit test. Please try again."
-                    )
-                );
-                return;
-            }
-
-            const data = await res.json();
             setResult(data);
-        } catch {
-            setError("Unable to reach server. Please try again.");
+        } catch (err) {
+            if (err.message !== "Session expired") {
+                setError(err.message);
+            }
         }
     }, [role, difficulty, questions, answers, handleAuthFailure]);
+
+    const requestSubmit = useCallback(() => {
+        if (answers.some((answer) => answer === -1)) {
+            setShowSubmitWarning(true);
+            return;
+        }
+        submitTest();
+    }, [answers, submitTest]);
 
     useEffect(() => {
         if (questions.length === 0 || result) return undefined;
@@ -337,18 +317,30 @@ function DashboardPage({ setIsLoggedIn }) {
                 if (currentQuestionIndex < questions.length - 1) {
                     setCurrentQuestionIndex((prev) => prev + 1);
                 } else {
-                    submitTest();
+                    requestSubmit();
                 }
             }
         };
 
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [questions, currentQuestionIndex, result, submitTest]);
+    }, [questions, currentQuestionIndex, result, requestSubmit]);
 
     const currentQuestion = questions[currentQuestionIndex];
     const quizActive = questions.length > 0 && !result;
     const feedbackText = result ? result.feedback ?? result.aiFeedback : null;
+    const unansweredCount = answers.filter((answer) => answer === -1).length;
+
+    const copyFeedback = async () => {
+        if (!feedbackText) return;
+        try {
+            await navigator.clipboard.writeText(feedbackText);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+        } catch {
+            setError("Unable to copy feedback.");
+        }
+    };
 
     return (
         <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
@@ -415,14 +407,7 @@ function DashboardPage({ setIsLoggedIn }) {
                             Generate role-specific questions and get instant feedback.
                         </Typography>
 
-                        <Box
-                            sx={{
-                                p: 2,
-                                bgcolor: "#111113",
-                                border: "1px solid #27272a",
-                                borderRadius: 2,
-                            }}
-                        >
+                        <Box sx={{ ...panelSx, p: 2 }}>
                             <Stack
                                 direction={{ xs: "column", md: "row" }}
                                 spacing={1.5}
@@ -489,21 +474,7 @@ function DashboardPage({ setIsLoggedIn }) {
                             </Stack>
                         </Box>
 
-                        {error && (
-                            <Box
-                                sx={{
-                                    mt: 2,
-                                    p: 1.5,
-                                    borderRadius: 1.5,
-                                    border: "1px solid rgba(248,113,113,0.25)",
-                                    bgcolor: "rgba(248,113,113,0.08)",
-                                    color: "#f87171",
-                                    fontSize: 13,
-                                }}
-                            >
-                                {error}
-                            </Box>
-                        )}
+                        {error && <Box sx={errorSx}>{error}</Box>}
                     </Box>
                 )}
 
@@ -580,14 +551,7 @@ function DashboardPage({ setIsLoggedIn }) {
                             })}
                         </Stack>
 
-                        <Box
-                            sx={{
-                                p: { xs: 2, sm: 3 },
-                                bgcolor: "#111113",
-                                border: "1px solid #27272a",
-                                borderRadius: 2,
-                            }}
-                        >
+                        <Box sx={{ ...panelSx, p: { xs: 2, sm: 3 } }}>
                             <Typography
                                 sx={{
                                     fontSize: 16,
@@ -654,19 +618,48 @@ function DashboardPage({ setIsLoggedIn }) {
                             </Stack>
                         </Box>
 
-                        {error && (
+                        {error && <Box sx={errorSx}>{error}</Box>}
+
+                        {showSubmitWarning && (
                             <Box
                                 sx={{
                                     mt: 2,
                                     p: 1.5,
                                     borderRadius: 1.5,
-                                    border: "1px solid rgba(248,113,113,0.25)",
-                                    bgcolor: "rgba(248,113,113,0.08)",
-                                    color: "#f87171",
-                                    fontSize: 13,
+                                    border: "1px solid rgba(251,191,36,0.25)",
+                                    bgcolor: "rgba(251,191,36,0.08)",
                                 }}
                             >
-                                {error}
+                                <Stack
+                                    direction={{ xs: "column", sm: "row" }}
+                                    spacing={1.5}
+                                    alignItems={{ sm: "center" }}
+                                    justifyContent="space-between"
+                                >
+                                    <Typography sx={{ fontSize: 13, color: "#fbbf24" }}>
+                                        {unansweredCount} question(s) unanswered. Submit anyway?
+                                    </Typography>
+                                    <Stack direction="row" spacing={1}>
+                                        <Button
+                                            size="small"
+                                            variant="contained"
+                                            onClick={() => {
+                                                setShowSubmitWarning(false);
+                                                submitTest();
+                                            }}
+                                            sx={{ fontSize: 12 }}
+                                        >
+                                            Confirm Submit
+                                        </Button>
+                                        <Button
+                                            size="small"
+                                            onClick={() => setShowSubmitWarning(false)}
+                                            sx={{ fontSize: 12, color: "#a1a1aa" }}
+                                        >
+                                            Cancel
+                                        </Button>
+                                    </Stack>
+                                </Stack>
                             </Box>
                         )}
 
@@ -698,7 +691,7 @@ function DashboardPage({ setIsLoggedIn }) {
                                     Next
                                 </Button>
                             ) : (
-                                <Button variant="contained" onClick={submitTest}>
+                                <Button variant="contained" onClick={requestSubmit}>
                                     Submit Test
                                 </Button>
                             )}
@@ -747,23 +740,53 @@ function DashboardPage({ setIsLoggedIn }) {
                                 </Typography>
                             </Box>
 
-                            <Button variant="contained" onClick={resetSession}>
-                                New Session
-                            </Button>
+                            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                                <Button
+                                    variant="outlined"
+                                    onClick={retakeQuiz}
+                                    sx={{
+                                        borderColor: "#27272a",
+                                        color: "#fafafa",
+                                        "&:hover": {
+                                            borderColor: "#3f3f46",
+                                            bgcolor: "transparent",
+                                        },
+                                    }}
+                                >
+                                    Retake Quiz
+                                </Button>
+                                <Button variant="contained" onClick={resetSession}>
+                                    New Session
+                                </Button>
+                            </Stack>
                         </Stack>
 
-                        <Box
-                            sx={{
-                                mt: 3,
-                                p: 3,
-                                bgcolor: "#111113",
-                                border: "1px solid #27272a",
-                                borderRadius: 2,
-                            }}
-                        >
-                            <Typography sx={{ fontSize: 15, fontWeight: 600, mb: 1 }}>
-                                AI Feedback
-                            </Typography>
+                        <Box sx={{ ...panelSx, mt: 3, p: 3 }}>
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                justifyContent="space-between"
+                                sx={{ mb: 1 }}
+                            >
+                                <Typography sx={{ fontSize: 15, fontWeight: 600 }}>
+                                    AI Feedback
+                                </Typography>
+                                <Button
+                                    size="small"
+                                    onClick={copyFeedback}
+                                    sx={{
+                                        minWidth: 0,
+                                        fontSize: 12,
+                                        color: copied ? "#34d399" : "#a1a1aa",
+                                        "&:hover": {
+                                            color: "#fafafa",
+                                            bgcolor: "transparent",
+                                        },
+                                    }}
+                                >
+                                    {copied ? "Copied" : "Copy"}
+                                </Button>
+                            </Stack>
                             {renderFeedback(feedbackText)}
                         </Box>
 
@@ -776,15 +799,7 @@ function DashboardPage({ setIsLoggedIn }) {
                                     const answer = answers[index];
                                     const status = reviewStatus(question, answer);
                                     return (
-                                        <Box
-                                            key={index}
-                                            sx={{
-                                                p: 2,
-                                                bgcolor: "#111113",
-                                                border: "1px solid #27272a",
-                                                borderRadius: 2,
-                                            }}
-                                        >
+                                        <Box key={index} sx={{ ...panelSx, p: 2 }}>
                                             <Stack
                                                 direction="row"
                                                 justifyContent="space-between"
