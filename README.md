@@ -1,206 +1,213 @@
-# AI Interview Preparation Platform
+# AI-Powered Interview Preparation Platform (InterviewAI)
 
-Full-stack app for practicing technical interviews: register/login with JWT, generate AI-powered multiple-choice questions for a role and difficulty, submit answers, and receive AI-generated feedback.
+A full-stack technical interview practice platform built with **Java 17, Spring Boot, Spring Security (JWT), PostgreSQL, and React**. Users can select a role or custom topic, configure difficulty and question count (`1–20`), take timed or untimed multiple-choice assessments generated dynamically by an LLM, and receive automated scoring with structured AI feedback.
 
-> Live demo: https://ai-powerd-interview-prep.vercel.app
+**Live Deployment:** [https://interview-ai-anmol.duckdns.org](https://interview-ai-anmol.duckdns.org) *(AWS EC2 Ubuntu + Docker Compose + Nginx + Caddy HTTPS)*  
+*(Note: The legacy v1 Vercel/Render demo on `main` has been superseded by this modernized architecture on `modernize`.)*
 
-## What It Does
+---
 
-- Register an account and log in with email + password (a valid account and JWT are required).
-- Generate 1–20 AI-generated MCQ questions for a selected role (Java Backend, Frontend, DevOps) and difficulty (Beginner, Intermediate, Advanced).
-- Answer questions in the browser and submit the quiz.
-- Get a score plus structured AI feedback on strengths, gaps, skipped questions, and next steps.
-- Health check endpoint for deployments.
+## Features
+
+- **Stateless JWT Authentication & Demo Mode:** Secure user registration and login backed by BCrypt password hashing and signed JWTs (`Authorization: Bearer <token>`), plus a one-click **Continue with Demo Account** option (`demo@interviewai.dev`) for instant evaluation.
+- **Dynamic AI Question Generation:** Generates role- and difficulty-tailored MCQs (`1–20` questions) across 19+ grouped engineering topics or any custom topic using an OpenAI-compatible Chat Completions API.
+- **Interactive Assessment Experience:**
+  - Keyboard shortcuts (`1–4` / `A–D` to select options, `F` to flag questions, `0` to clear).
+  - Optional **Timed Mode** (`1 minute per question` countdown with auto-submit at `00:00`).
+  - Automatic in-progress quiz state persistence in `sessionStorage` to prevent accidental progress loss on mobile refreshes.
+  - Post-submission answer review with `All` / `Incorrect` / `Flagged` filters, **Retry Missed** mode, and clipboard score sharing.
+- **Resilient Backend Engineering:**
+  - Jakarta Bean Validation (`@Valid`, `@NotBlank`, `@Email`, `@Size`, `@Min`/`@Max`) on all request DTOs.
+  - Centralized `@RestControllerAdvice` exception handling mapping errors cleanly to `400`, `401`, `409`, and `502` JSON responses without leaking stack traces.
+  - Markdown code-fence sanitization before Jackson JSON deserialization and `RestTemplate` connect/read timeouts (`5s` / `60s`).
+- **Interactive API Docs:** Built-in Swagger UI available at `/swagger-ui.html`.
+
+---
 
 ## Architecture
 
-```
-┌───────────────────────────┐
-│  React + Vite + MUI       │
-│  (nginx in Docker :5173)  │
-└─────────────┬─────────────┘
-              │  /api/*  (Authorization: Bearer <JWT>)
-              ▼
-┌───────────────────────────┐        ┌──────────────────────┐
-│  Spring Boot REST API     │───────▶│  AI Provider (LLM)   │
-│  Security + Validation    │        │  chat completions    │
-│  (:8080)                  │        └──────────────────────┘
-└─────────────┬─────────────┘
-              │ JPA / Hibernate
-              ▼
-┌───────────────────────────┐
-│  PostgreSQL (:5432)       │
-└───────────────────────────┘
+```text
+Internet (HTTPS :443 / HTTP :80)
+      │
+      ▼
+┌──────────────────────────────────────────────────────────┐
+│  Caddy Reverse Proxy (Ubuntu Host)                       │
+│  • Automatic Let's Encrypt TLS certificate renewal       │
+│  • Terminates HTTPS for interview-ai-anmol.duckdns.org   │
+└───────────────────────────┬──────────────────────────────┘
+                            │ HTTP (127.0.0.1:8080)
+                            ▼
+┌──────────────────────────────────────────────────────────┐
+│  Frontend Container (Nginx)                              │
+│  • Serves compiled React + Vite static assets            │
+│  • Proxies /api/* requests to backend:8080 (same-origin) │
+└───────────────────────────┬──────────────────────────────┘
+                            │ Docker Internal Network
+                            ▼
+┌──────────────────────────────────────────────────────────┐
+│  Backend Container (Spring Boot 3 / Java 17)             │
+│  • Stateless JWT security filter & REST controllers      │
+│  • Calls external LLM API (OpenAI-compatible endpoint)   │
+└───────────────────────────┬──────────────────────────────┘
+                            │ Docker Internal Network (:5432)
+                            ▼
+┌──────────────────────────────────────────────────────────┐
+│  Database Container (PostgreSQL 18)                      │
+│  • Isolated on internal bridge network (no host ports)   │
+│  • Persisted via Docker named volume (postgres_data)     │
+└──────────────────────────────────────────────────────────┘
 ```
 
-In Docker Compose, nginx serves the built frontend and reverse-proxies `/api` to the backend, so the browser talks to a single origin.
+---
 
 ## Tech Stack
 
-**Frontend:** React 19, Vite, Material UI, React Router
+| Layer | Technologies |
+| :--- | :--- |
+| **Backend** | Java 17, Spring Boot, Spring Security (Stateless JWT), Spring Data JPA, Hibernate, Jakarta Validation, Springdoc OpenAPI (Swagger UI) |
+| **Frontend** | React 18, Vite, Material UI (MUI), React Router |
+| **Database** | PostgreSQL 18 |
+| **AI Integration** | OpenAI-compatible Chat Completions API (`RestTemplate` + Jackson) |
+| **Testing & CI** | JUnit 5, Mockito, ESLint, GitHub Actions CI |
+| **Infrastructure** | Docker, Docker Compose, Nginx, Caddy (Let's Encrypt HTTPS), AWS EC2 (Ubuntu) |
 
-**Backend:** Java 17, Spring Boot 3.5, Spring Security (JWT), Spring Data JPA, Bean Validation, springdoc OpenAPI (Swagger UI)
+---
 
-**Database:** PostgreSQL
+## Getting Started
 
-**AI:** OpenAI-compatible chat completions API
+### Prerequisites
+- **Docker & Docker Compose** (recommended for single-command startup)
+- Or for local development without Docker: **Java 17+**, **Node.js 20+**, and **PostgreSQL**
+- An API key for an OpenAI-compatible LLM provider (e.g., Groq, OpenAI, OpenRouter)
 
-**Infrastructure:** Docker, Docker Compose, nginx, GitHub Actions CI
+### 1. Run with Docker Compose (Recommended)
 
-## Setup
+1. **Clone the repository:**
+   ```bash
+   git clone -b modernize https://github.com/AnmolSingh232004/AI-Powered-Interview-Preparation-Platform.git
+   cd AI-Powered-Interview-Preparation-Platform
+   ```
 
-### Docker Compose (recommended)
-
-1. Create your environment file and fill in the values:
-
+2. **Configure environment variables:**
    ```bash
    cp .env.example .env
    ```
+   Generate a strong JWT secret (`openssl rand -base64 48`) and populate `.env`:
+   ```env
+   POSTGRES_PASSWORD=your_secure_db_password
+   JWT_SECRET=your_base64_encoded_secret_key
+   AI_API_URL=https://api.groq.com/openai/v1/chat/completions
+   AI_API_KEY=your_llm_api_key
+   AI_MODEL=openai/gpt-oss-120b
+   VITE_API_URL=
+   ```
+   *(Leave `VITE_API_URL=` empty when running behind Nginx so API calls use same-origin `/api` routing.)*
 
-   Set at minimum `JWT_SECRET` (32+ characters), `AI_API_URL`, and `AI_API_KEY`. `AI_MODEL` defaults to `openai/gpt-oss-120b` when unset.
-
-2. Start everything:
-
+3. **Build and launch all services:**
    ```bash
-   docker compose up --build
+   docker compose -f docker-compose.prod.yml up -d --build
    ```
 
-3. Open:
-   - App: http://localhost:5173
-   - Backend health: http://localhost:8080/api/health
-   - Swagger UI: http://localhost:8080/swagger-ui.html
+4. **Verify health:**
+   ```bash
+   curl http://localhost/api/health
+   # Expected: {"status":"Backend is running"}
+   ```
 
-### Local Development
+### 2. Run Locally (Without Docker)
 
-Prerequisites: Java 17, Node 20+, PostgreSQL.
+1. **Start PostgreSQL** and create a database named `interview_db`.
+2. **Start the Spring Boot backend:**
+   ```bash
+   cd backend
+   export JWT_SECRET=$(openssl rand -base64 48)
+   export AI_API_URL=https://api.groq.com/openai/v1/chat/completions
+   export AI_API_KEY=your_llm_api_key
+   ./mvnw spring-boot:run
+   ```
+   Backend runs on `http://localhost:8080` (Swagger UI: `http://localhost:8080/swagger-ui.html`).
 
-Backend:
+3. **Start the React frontend:**
+   ```bash
+   cd frontend
+   npm install
+   VITE_API_URL=http://localhost:8080 npm run dev
+   ```
+   Frontend runs on `http://localhost:5173`.
 
-```bash
-cd backend
-# Provide config via environment variables (or an IDE run configuration)
-export JWT_SECRET="your-very-long-secret-at-least-32-chars"
-export AI_API_URL="https://your-ai-provider/v1/chat/completions"
-export AI_API_KEY="your-api-key"
-export AI_MODEL="openai/gpt-oss-120b"
-
-export SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5432/interviewdb"
-export SPRING_DATASOURCE_USERNAME="interview"
-export SPRING_DATASOURCE_PASSWORD="interview"
-
-./mvnw spring-boot:run
-```
-
-Frontend:
-
-```bash
-cd frontend
-npm ci
-# Create frontend/.env with the backend URL for local dev
-echo "VITE_API_URL=http://localhost:8080" > .env
-npm run dev
-```
-
-Open http://localhost:5173, register an account, then log in.
-
-## Deployment
-
-For a low-cost AWS EC2 deployment over plain HTTP, use the production Compose file:
-
-```bash
-docker compose -f docker-compose.prod.yml up -d --build
-```
-
-Nginx serves the React build on port 80 and reverse-proxies `/api` to Spring Boot. PostgreSQL and the backend stay internal to the Docker network and are not published on the host, so only SSH (22) and HTTP (80) need to be reachable. See [docs/DEPLOY_AWS.md](docs/DEPLOY_AWS.md) for the full AWS EC2 Free Plan runbook.
+---
 
 ## Environment Variables
 
-| Variable | Description |
-| --- | --- |
-| `POSTGRES_PASSWORD` | PostgreSQL password used by `docker-compose.prod.yml`. Use a strong, unique value. |
-| `JWT_SECRET` | JWT signing secret. Required, must be at least 32 characters. |
-| `AI_API_URL` | OpenAI-compatible chat completions endpoint. |
-| `AI_API_KEY` | API key for the AI provider. |
-| `AI_MODEL` | Chat model name sent to the AI provider. Default: `openai/gpt-oss-120b`. |
-| `VITE_API_URL` | Frontend API base URL. Leave empty in Docker (nginx proxies same-origin `/api`). Use `http://localhost:8080` for local dev. |
-| `SPRING_DATASOURCE_URL` | JDBC URL. Docker default: `jdbc:postgresql://postgres:5432/interviewdb`. |
-| `SPRING_DATASOURCE_USERNAME` | Database username. Docker default: `interview`. |
-| `SPRING_DATASOURCE_PASSWORD` | Database password. Docker default: `interview`. |
-| `SPRING_PROFILES_ACTIVE` | Set to `docker` in Compose to load `application-docker.yml`. |
+| Variable | Required | Description |
+| :--- | :---: | :--- |
+| `JWT_SECRET` | Yes | Secret key used by Spring Security to sign and verify JWTs (application fails fast if unset). |
+| `AI_API_URL` | Yes | OpenAI-compatible chat completions endpoint URL. |
+| `AI_API_KEY` | Yes | Bearer API key for the upstream LLM provider. |
+| `AI_MODEL` | No | Model identifier passed to the LLM endpoint (defaults to `openai/gpt-oss-120b`). |
+| `POSTGRES_PASSWORD` | Yes (Prod) | Database password used by `docker-compose.prod.yml`. |
+| `VITE_API_URL` | No | Backend base URL for local dev (`http://localhost:8080`); leave empty in Docker/Nginx builds. |
 
-Never commit real secrets. `.env` and `frontend/.env` are git-ignored; `.env.example` documents the required keys.
+---
 
 ## API Examples
 
-Register (password must be at least 6 characters; email must be valid):
-
-```bash
-curl -i -X POST http://localhost:8080/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"secret123"}'
-```
-
-Login and capture the JWT:
-
-```bash
-curl -s -X POST http://localhost:8080/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"secret123"}'
-# => {"token":"<jwt>"}
-```
-
-Generate questions (JWT required):
-
-```bash
-curl -X POST http://localhost:8080/api/interview/questions \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <jwt>" \
-  -d '{"role":"Java Backend","difficulty":"Beginner","count":5}'
-```
-
-Submit answers (JWT required; `-1` means skipped):
-
-```bash
-curl -X POST http://localhost:8080/api/interview/submit \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <jwt>" \
-  -d '{
-    "role":"Java Backend",
-    "difficulty":"Beginner",
-    "questions":[{"question":"What is JVM?","options":["A","B","C","D"],"correctOptionIndex":2}],
-    "answers":[2]
-  }'
-```
-
-Health check (public):
-
+### Health Check
 ```bash
 curl http://localhost:8080/api/health
-# => {"status":"Backend is running"}
 ```
 
-## Running Tests
+### Register a User
+```bash
+curl -X POST http://localhost:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Anmol","email":"anmol@example.com","password":"password123"}'
+```
 
-Backend tests are unit/smoke tests and do **not** require a running PostgreSQL instance:
+### Login & Capture JWT
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"anmol@example.com","password":"password123"}' | jq -r '.token')
+```
+
+### Generate Interview Questions (Authenticated)
+```bash
+curl -X POST http://localhost:8080/api/interview/questions \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"role":"Java & Spring Boot","difficulty":"Intermediate","count":5}'
+```
+
+---
+
+## Running Tests & CI
+
+Every push and pull request runs automated verification via **GitHub Actions** (`.github/workflows/ci.yml`):
 
 ```bash
-cd backend
-./mvnw -B verify
+# Backend unit tests (JUnit 5 + Mockito — runs without external DB or LLM calls)
+cd backend && ./mvnw -B verify
+
+# Frontend lint & production bundle check
+cd frontend && npm ci && npm run lint && npm run build
 ```
 
-Frontend lint and production build:
+---
 
-```bash
-cd frontend
-npm ci
-npm run lint
-npm run build
-```
+## Cloud Deployment (AWS EC2)
 
-CI runs both job sets on every push and pull request via `.github/workflows/ci.yml`.
+The production stack is deployed on an **AWS EC2 Ubuntu** instance:
+- **Network Isolation:** `docker-compose.prod.yml` exposes zero host ports for PostgreSQL (`5432`) or Spring Boot (`8080`). Only `22` (SSH), `80` (HTTP), and `443` (HTTPS) are open in the EC2 Security Group.
+- **HTTPS Termination:** **Caddy** runs on the host to automatically provision and renew Let's Encrypt TLS certificates for `interview-ai-anmol.duckdns.org`, forwarding traffic to Nginx on `127.0.0.1:8080`.
+- Full step-by-step setup instructions are documented in [`docs/DEPLOY_AWS.md`](docs/DEPLOY_AWS.md).
 
-## Known Limitations
+---
 
-- **Client-submitted answers are trusted:** the MCQ scoring endpoint evaluates the `questions` and `answers` payload sent by the client, so a modified client could inflate its score.
-- **Free-tier AI latency:** the AI provider may experience cold starts and slow responses; generation and feedback can take several seconds and occasionally fail.
-- **No JWT refresh tokens:** access tokens expire after 1 hour and users must log in again; there is no refresh-token rotation or revocation.
+## Known Trade-Offs & Scope Boundaries
+
+To keep the architecture lightweight and appropriate for a single-user practice tool, several deliberate trade-offs were made:
+1. **Stateless Quiz Scoring:** During test submission, the frontend sends the question list alongside the user's selected answer indices for scoring rather than persisting active quiz sessions and hidden answer keys in PostgreSQL or Redis.
+2. **No Redis Caching:** Because each quiz generation request intentionally asks the LLM for fresh, varied questions rather than serving repeated read-heavy queries, adding Redis would introduce memory overhead without improving latency or variety.
+3. **Short-Lived Stateless JWTs Only:** Authentication uses stateless access tokens without refresh token rotation.
+4. **Shared Free-Tier LLM Quota:** Question generation and feedback depend on an external LLM provider's rate limits and response times.
