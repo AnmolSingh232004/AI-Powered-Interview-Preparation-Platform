@@ -5,6 +5,7 @@ import com.ai.interview.backend.DTO.RegisterRequest;
 import com.ai.interview.backend.entity.User;
 import com.ai.interview.backend.service.AuthService;
 import com.ai.interview.backend.service.JWTService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,13 +22,13 @@ public class AuthController {
     private final JWTService jWTService;
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
         authService.register(request);
         return ResponseEntity.ok("User registered successfully");
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         User user = authService.login(request);
         String token = jWTService.generateToken(user);
         return ResponseEntity.ok(Map.of("token", token));

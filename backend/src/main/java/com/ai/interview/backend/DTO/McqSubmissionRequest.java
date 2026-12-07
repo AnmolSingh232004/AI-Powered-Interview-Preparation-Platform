@@ -1,5 +1,6 @@
 package com.ai.interview.backend.DTO;
 
+import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -17,6 +18,7 @@ public class McqSubmissionRequest {
      */
 
     // This must be in sync with List<McqQuestionDto> length, both length should be same
+    @NotEmpty(message = "Answers are required")
     private List<Integer> listOfAnswers;
 
 }
