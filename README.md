@@ -103,10 +103,21 @@ npm run dev
 
 Open http://localhost:5173, register an account, then log in.
 
+## Deployment
+
+For a low-cost AWS EC2 deployment over plain HTTP, use the production Compose file:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Nginx serves the React build on port 80 and reverse-proxies `/api` to Spring Boot. PostgreSQL and the backend stay internal to the Docker network and are not published on the host, so only SSH (22) and HTTP (80) need to be reachable. See [docs/DEPLOY_AWS.md](docs/DEPLOY_AWS.md) for the full AWS EC2 Free Plan runbook.
+
 ## Environment Variables
 
 | Variable | Description |
 | --- | --- |
+| `POSTGRES_PASSWORD` | PostgreSQL password used by `docker-compose.prod.yml`. Use a strong, unique value. |
 | `JWT_SECRET` | JWT signing secret. Required, must be at least 32 characters. |
 | `AI_API_URL` | OpenAI-compatible chat completions endpoint. |
 | `AI_API_KEY` | API key for the AI provider. |
