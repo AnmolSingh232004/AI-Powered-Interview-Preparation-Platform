@@ -65,6 +65,8 @@ function SessionSetup({
     onDifficultyChange,
     count,
     onCountChange,
+    timedMode,
+    onTimedModeChange,
     loading,
     canStart,
     onStart,
@@ -98,7 +100,7 @@ function SessionSetup({
                         size="small"
                         value={role}
                         onChange={(e) => onRoleChange(e.target.value)}
-                        sx={{ minWidth: 220, fontSize: 14 }}
+                        sx={{ minWidth: 220, width: { xs: "100%", md: "auto" }, fontSize: 14 }}
                     >
                         {ROLE_GROUPS.flatMap((group) => [
                             <ListSubheader key={group.label} sx={subheaderSx}>
@@ -123,7 +125,7 @@ function SessionSetup({
                             placeholder='e.g. "GraphQL", "Redis", "Kafka"'
                             value={customTopic}
                             onChange={(e) => onCustomTopicChange(e.target.value)}
-                            sx={{ minWidth: 200 }}
+                            sx={{ minWidth: 200, width: { xs: "100%", md: "auto" } }}
                         />
                     )}
 
@@ -131,7 +133,7 @@ function SessionSetup({
                         size="small"
                         value={difficulty}
                         onChange={(e) => onDifficultyChange(e.target.value)}
-                        sx={{ minWidth: 150, fontSize: 14 }}
+                        sx={{ minWidth: 150, width: { xs: "100%", md: "auto" }, fontSize: 14 }}
                     >
                         {DIFFICULTIES.map((option) => (
                             <MenuItem key={option} value={option} sx={{ fontSize: 14 }}>
@@ -152,11 +154,34 @@ function SessionSetup({
                         ))}
                     </Stack>
 
+                    <ButtonBase
+                        onClick={() => onTimedModeChange(!timedMode)}
+                        sx={{
+                            alignSelf: { xs: "flex-start", md: "center" },
+                            px: 1.5,
+                            py: 0.75,
+                            borderRadius: 1.5,
+                            border: "1px solid",
+                            borderColor: timedMode ? "#fbbf24" : "#27272a",
+                            color: timedMode ? "#fbbf24" : "#a1a1aa",
+                            fontSize: 12,
+                            fontWeight: 500,
+                            whiteSpace: "nowrap",
+                            "&:hover": { borderColor: "#3f3f46" },
+                        }}
+                    >
+                        {timedMode ? "Timed (1m/q)" : "Untimed"}
+                    </ButtonBase>
+
                     <Button
                         variant="contained"
                         onClick={onStart}
                         disabled={loading || !canStart}
-                        sx={{ ml: { md: "auto" }, px: 2.5 }}
+                        sx={{
+                            ml: { md: "auto" },
+                            px: 2.5,
+                            width: { xs: "100%", md: "auto" },
+                        }}
                     >
                         {loading ? "Starting..." : "Start Session"}
                     </Button>

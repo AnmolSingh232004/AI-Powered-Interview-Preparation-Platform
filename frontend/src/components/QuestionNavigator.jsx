@@ -1,4 +1,4 @@
-import { Box, ButtonBase, Stack } from "@mui/material";
+import { Box, ButtonBase } from "@mui/material";
 
 const dotSx = {
     position: "absolute",
@@ -12,6 +12,7 @@ const dotSx = {
 
 const navSx = (selected, answered) => ({
     position: "relative",
+    flexShrink: 0,
     minWidth: 28,
     height: 28,
     borderRadius: 1,
@@ -26,7 +27,15 @@ const navSx = (selected, answered) => ({
 
 function QuestionNavigator({ questions, answers, flagged, currentIndex, onNavigate }) {
     return (
-        <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mb: 3 }}>
+        <Box
+            sx={{
+                display: "flex",
+                gap: 1,
+                overflowX: "auto",
+                pb: 0.5,
+                mb: 2.5,
+            }}
+        >
             {questions.map((_, index) => (
                 <ButtonBase
                     key={index}
@@ -37,7 +46,7 @@ function QuestionNavigator({ questions, answers, flagged, currentIndex, onNaviga
                     {flagged[index] && <Box sx={dotSx} />}
                 </ButtonBase>
             ))}
-        </Stack>
+        </Box>
     );
 }
 

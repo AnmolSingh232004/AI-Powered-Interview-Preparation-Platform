@@ -33,6 +33,7 @@ const flagSx = (flagged) => ({
 
 const optionSx = (selected) => ({
     width: "100%",
+    minHeight: 48,
     display: "flex",
     justifyContent: "flex-start",
     gap: 1.5,
@@ -46,7 +47,14 @@ const optionSx = (selected) => ({
     "&:hover": { borderColor: "#3f3f46" },
 });
 
-function QuestionCard({ question, answer, flagged, onSelectOption, onToggleFlag }) {
+function QuestionCard({
+    question,
+    answer,
+    flagged,
+    onSelectOption,
+    onClearAnswer,
+    onToggleFlag,
+}) {
     return (
         <Box sx={{ ...panelSx, p: { xs: 2, sm: 3 } }}>
             <Stack direction="row" spacing={2} sx={{ mb: 2.5 }}>
@@ -72,6 +80,23 @@ function QuestionCard({ question, answer, flagged, onSelectOption, onToggleFlag 
                     </ButtonBase>
                 ))}
             </Stack>
+
+            {answer !== -1 && (
+                <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1 }}>
+                    <Button
+                        size="small"
+                        onClick={onClearAnswer}
+                        sx={{
+                            minWidth: 0,
+                            fontSize: 12,
+                            color: "#71717a",
+                            "&:hover": { color: "#fafafa", bgcolor: "transparent" },
+                        }}
+                    >
+                        Clear
+                    </Button>
+                </Stack>
+            )}
         </Box>
     );
 }

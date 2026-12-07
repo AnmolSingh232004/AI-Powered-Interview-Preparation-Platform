@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Box, LinearProgress, Stack, Typography } from "@mui/material";
 import QuestionCard from "./QuestionCard";
 import QuestionNavigator from "./QuestionNavigator";
@@ -23,6 +23,7 @@ function QuizSession({
     flagged,
     currentIndex,
     elapsed,
+    timedMode,
     error,
     onSelectOption,
     onNavigate,
@@ -30,10 +31,19 @@ function QuizSession({
     onSubmit,
 }) {
     const [showWarning, setShowWarning] = useState(false);
+    const timedOutRef = useRef(false);
 
     const question = questions[currentIndex];
     const unansweredCount = answers.filter((answer) => answer === -1).length;
     const flaggedCount = flagged.filter(Boolean).length;
+    const remainingSeconds = Math.max(0, questions.length * 60 - elapsed);
+    const timerColor = !timedMode
+        ? "#a1a1aa"
+        : remainingSeconds < 15
+            ? "#f87171"
+            : remainingSeconds < 60
+                ? "#fbbf24"
+                : "#a1a1aa";
 
     const requestSubmit = useCallback(() => {
         if (unansweredCount > 0 || flaggedCount > 0) {
@@ -68,6 +78,9 @@ function QuizSession({
             } else if (event.key === "ArrowRight" && currentIndex < questions.length - 1) {
                 event.preventDefault();
                 onNavigate(currentIndex + 1);
+            } else if (key === "0" || key === "backspace") {
+                event.preventDefault();
+                onSelectOption(-1);
             } else if (key === "f") {
                 event.preventDefault();
                 onToggleFlag(currentIndex);
@@ -85,6 +98,12 @@ function QuizSession({
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [currentIndex, questions.length, onSelectOption, onNavigate, onToggleFlag, requestSubmit]);
 
+    useEffect(() => {
+        if (!timedMode || timedOutRef.current || remainingSeconds > 0) return;
+        timedOutRef.current = true;
+        onSubmit();
+    }, [timedMode, remainingSeconds, onSubmit]);
+
     if (!question) return null;
 
     const warningParts = [];
@@ -97,8 +116,10 @@ function QuizSession({
                 <Typography sx={{ fontSize: 13, color: "#a1a1aa" }}>
                     Question {currentIndex + 1} of {questions.length}
                 </Typography>
-                <Typography sx={{ fontSize: 13, color: "#a1a1aa", fontFamily: "monospace" }}>
-                    {formatTime(elapsed)}
+                <Typography
+                    sx={{ fontSize: 13, color: timerColor, fontFamily: "monospace" }}
+                >
+                    {formatTime(timedMode ? remainingSeconds : elapsed)}
                 </Typography>
             </Stack>
 
@@ -127,6 +148,7 @@ function QuizSession({
                 answer={answers[currentIndex]}
                 flagged={flagged[currentIndex]}
                 onSelectOption={onSelectOption}
+                onClearAnswer={() => onSelectOption(-1)}
                 onToggleFlag={() => onToggleFlag(currentIndex)}
             />
 

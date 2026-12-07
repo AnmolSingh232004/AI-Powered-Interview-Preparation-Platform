@@ -9,12 +9,40 @@ const panelSx = {
     borderRadius: 2,
 };
 
+const outlineSx = {
+    borderColor: "#27272a",
+    color: "#fafafa",
+    "&:hover": { borderColor: "#3f3f46", bgcolor: "transparent" },
+};
+
 const formatTime = (total) =>
     `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 
-function QuizResult({ result, questions, answers, flagged, elapsed, onRetake, onNewSession }) {
+const copySx = (done) => ({
+    minWidth: 0,
+    fontSize: 12,
+    color: done ? "#34d399" : "#a1a1aa",
+    "&:hover": { color: "#fafafa", bgcolor: "transparent" },
+});
+
+function QuizResult({
+    result,
+    questions,
+    answers,
+    flagged,
+    elapsed,
+    role,
+    difficulty,
+    onRetake,
+    onRetryMissed,
+    onNewSession,
+}) {
     const [copied, setCopied] = useState(false);
+    const [scoreCopied, setScoreCopied] = useState(false);
     const feedbackText = result.feedback ?? result.aiFeedback;
+    const missedQuestions = questions.filter(
+        (question, index) => answers[index] !== question.correctOptionIndex
+    );
 
     const copyFeedback = async () => {
         if (!feedbackText) return;
@@ -24,6 +52,18 @@ function QuizResult({ result, questions, answers, flagged, elapsed, onRetake, on
             setTimeout(() => setCopied(false), 1500);
         } catch {
             setCopied(false);
+        }
+    };
+
+    const copyScore = async () => {
+        const score = result.score ?? result.correctAnswers;
+        const summary = `InterviewAI — ${role} (${difficulty}): ${score}/${result.totalQuestions} (${Math.round(result.scorePercentage)}%) in ${formatTime(elapsed)}`;
+        try {
+            await navigator.clipboard.writeText(summary);
+            setScoreCopied(true);
+            setTimeout(() => setScoreCopied(false), 1500);
+        } catch {
+            setScoreCopied(false);
         }
     };
 
@@ -69,15 +109,16 @@ function QuizResult({ result, questions, answers, flagged, elapsed, onRetake, on
                 </Box>
 
                 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                    <Button
-                        variant="outlined"
-                        onClick={onRetake}
-                        sx={{
-                            borderColor: "#27272a",
-                            color: "#fafafa",
-                            "&:hover": { borderColor: "#3f3f46", bgcolor: "transparent" },
-                        }}
-                    >
+                    {missedQuestions.length > 0 && (
+                        <Button
+                            variant="outlined"
+                            onClick={() => onRetryMissed(missedQuestions)}
+                            sx={outlineSx}
+                        >
+                            Retry Missed ({missedQuestions.length})
+                        </Button>
+                    )}
+                    <Button variant="outlined" onClick={onRetake} sx={outlineSx}>
                         Retake Quiz
                     </Button>
                     <Button variant="contained" onClick={onNewSession}>
@@ -94,18 +135,22 @@ function QuizResult({ result, questions, answers, flagged, elapsed, onRetake, on
                     sx={{ mb: 1 }}
                 >
                     <Typography sx={{ fontSize: 15, fontWeight: 600 }}>AI Feedback</Typography>
-                    <Button
-                        size="small"
-                        onClick={copyFeedback}
-                        sx={{
-                            minWidth: 0,
-                            fontSize: 12,
-                            color: copied ? "#34d399" : "#a1a1aa",
-                            "&:hover": { color: "#fafafa", bgcolor: "transparent" },
-                        }}
-                    >
-                        {copied ? "Copied" : "Copy"}
-                    </Button>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                        <Button
+                            size="small"
+                            onClick={copyScore}
+                            sx={copySx(scoreCopied)}
+                        >
+                            {scoreCopied ? "Copied" : "Share Score"}
+                        </Button>
+                        <Button
+                            size="small"
+                            onClick={copyFeedback}
+                            sx={copySx(copied)}
+                        >
+                            {copied ? "Copied" : "Copy"}
+                        </Button>
+                    </Stack>
                 </Stack>
                 <FeedbackMarkdown text={feedbackText} />
             </Box>
