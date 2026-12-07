@@ -136,12 +136,34 @@ public class AIService {
 
     /* ===================== PARSING ===================== */
 
+    String cleanJson(String raw) {
+        if (raw == null) {
+            return "";
+        }
+
+        String cleaned = raw.trim();
+
+        if (cleaned.regionMatches(true, 0, "```json", 0, 7)) {
+            cleaned = cleaned.substring(7);
+        } else if (cleaned.startsWith("```")) {
+            cleaned = cleaned.substring(3);
+        }
+
+        if (cleaned.endsWith("```")) {
+            cleaned = cleaned.substring(0, cleaned.length() - 3);
+        }
+
+        return cleaned.trim();
+    }
+
     private List<McqQuestionDto> parseAndValidateMcqs(String rawJson) {
 
         try {
+            String json = cleanJson(rawJson);
+
             List<McqQuestionDto> questions =
                     objectMapper.readValue(
-                            rawJson,
+                            json,
                             new TypeReference<List<McqQuestionDto>>() {}
                     );
 
@@ -226,8 +248,9 @@ public class AIService {
         String raw = callAI(prompt);
 
         try {
+            String json = cleanJson(raw);
             return objectMapper.readValue(
-                    raw,
+                    json,
                     new TypeReference<List<String>>() {}
             );
         } catch (Exception e) {
