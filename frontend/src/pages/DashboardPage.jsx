@@ -36,6 +36,12 @@ function DashboardPage({ setIsLoggedIn }) {
         navigate("/login");
     };
 
+    const handleAuthFailure = () => {
+        localStorage.removeItem("token");
+        setIsLoggedIn(false);
+        navigate("/login");
+    };
+
     const generateQuestions = async () => {
         setLoading(true);
         setResult(null);
@@ -53,6 +59,12 @@ function DashboardPage({ setIsLoggedIn }) {
                 body: JSON.stringify({ role, difficulty, count }),
             }
         );
+
+        if (res.status === 401 || res.status === 403) {
+            setLoading(false);
+            handleAuthFailure();
+            return;
+        }
 
         const data = await res.json();
 
@@ -89,6 +101,11 @@ function DashboardPage({ setIsLoggedIn }) {
                 }),
             }
         );
+
+        if (res.status === 401 || res.status === 403) {
+            handleAuthFailure();
+            return;
+        }
 
         const data = await res.json();
         setResult(data);
