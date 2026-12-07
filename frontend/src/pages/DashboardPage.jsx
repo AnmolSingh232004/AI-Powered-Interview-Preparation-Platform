@@ -82,6 +82,8 @@ function DashboardPage({ setIsLoggedIn }) {
                     Authorization: "Bearer " + token,
                 },
                 body: JSON.stringify({
+                    role,
+                    difficulty,
                     questions,
                     answers,
                 }),
