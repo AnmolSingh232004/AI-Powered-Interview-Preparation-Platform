@@ -1,81 +1,193 @@
-🚀 Live Demo
+# AI Interview Preparation Platform
 
-✅ The application is live and fully functional
+Full-stack app for practicing technical interviews: register/login with JWT, generate AI-powered multiple-choice questions for a role and difficulty, submit answers, and receive AI-generated feedback.
 
-👉 Live App: https://ai-powerd-interview-prep.vercel.app
+> Live demo: https://ai-powerd-interview-prep.vercel.app
 
-You can:
+## What It Does
 
-Register & login
+- Register an account and log in with email + password (a valid account and JWT are required).
+- Generate 1–20 AI-generated MCQ questions for a selected role (Java Backend, Frontend, DevOps) and difficulty (Beginner, Intermediate, Advanced).
+- Answer questions in the browser and submit the quiz.
+- Get a score plus structured AI feedback on strengths, gaps, skipped questions, and next steps.
+- Health check endpoint for deployments.
 
-Generate AI-powered interview MCQs
+## Architecture
 
-Attempt questions
+```
+┌───────────────────────────┐
+│  React + Vite + MUI       │
+│  (nginx in Docker :5173)  │
+└─────────────┬─────────────┘
+              │  /api/*  (Authorization: Bearer <JWT>)
+              ▼
+┌───────────────────────────┐        ┌──────────────────────┐
+│  Spring Boot REST API     │───────▶│  AI Provider (LLM)   │
+│  Security + Validation    │        │  chat completions    │
+│  (:8080)                  │        └──────────────────────┘
+└─────────────┬─────────────┘
+              │ JPA / Hibernate
+              ▼
+┌───────────────────────────┐
+│  PostgreSQL (:5432)       │
+└───────────────────────────┘
+```
 
-Submit answers
+In Docker Compose, nginx serves the built frontend and reverse-proxies `/api` to the backend, so the browser talks to a single origin.
 
-Receive AI-generated feedback
+## Tech Stack
 
-⚠️ Important Notes (Please Read)
-🔐 Authentication
+**Frontend:** React 19, Vite, Material UI, React Router
 
-Email & password validation is NOT enforced in this demo
+**Backend:** Java 17, Spring Boot 3.5, Spring Security (JWT), Spring Data JPA, Bean Validation, springdoc OpenAPI (Swagger UI)
 
-Any email/password combination will work
+**Database:** PostgreSQL
 
-This is intentional to keep the demo simple
+**AI:** OpenAI-compatible chat completions API
 
-🤖 AI Functionality
+**Infrastructure:** Docker, Docker Compose, nginx, GitHub Actions CI
 
-Interview questions are generated dynamically using AI
+## Setup
 
-Feedback after submission is also AI-generated
+### Docker Compose (recommended)
 
-Please be patient — AI responses may take a few seconds
+1. Create your environment file and fill in the values:
 
-🔢 Question Limits
+   ```bash
+   cp .env.example .env
+   ```
 
-Minimum questions: 1
+   Set at minimum `JWT_SECRET` (32+ characters), `AI_API_URL`, and `AI_API_KEY`.
 
-Maximum questions: 20
+2. Start everything:
 
-⚠️ Please do not request a large number of questions repeatedly
-This project uses free-tier AI and hosting, so excessive usage may cause delays or failures.
+   ```bash
+   docker compose up --build
+   ```
 
-🐢 Backend Cold Start (Render Free Tier)
+3. Open:
+   - App: http://localhost:5173
+   - Backend health: http://localhost:8080/api/health
+   - Swagger UI: http://localhost:8080/swagger-ui.html
 
-The backend and PostgreSQL database are hosted on Render
+### Local Development
 
-Render automatically sleeps inactive services
+Prerequisites: Java 17, Node 20+, PostgreSQL.
 
-If the app hasn’t been used recently:
+Backend:
 
-The first request may take 1–3 minutes
+```bash
+cd backend
+# Provide config via environment variables (or an IDE run configuration)
+export JWT_SECRET="your-very-long-secret-at-least-32-chars"
+export AI_API_URL="https://your-ai-provider/v1/chat/completions"
+export AI_API_KEY="your-api-key"
 
-This is normal behavior on the free tier
+export SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5432/interviewdb"
+export SPRING_DATASOURCE_USERNAME="interview"
+export SPRING_DATASOURCE_PASSWORD="interview"
 
-⏳ If something feels “stuck”, please wait and try again once the backend wakes up.
+./mvnw spring-boot:run
+```
 
-🛠 Tech Stack
+Frontend:
 
-Frontend: React + Vite + MUI (hosted on Vercel)
+```bash
+cd frontend
+npm ci
+# Create frontend/.env with the backend URL for local dev
+echo "VITE_API_URL=http://localhost:8080" > .env
+npm run dev
+```
 
-Backend: Spring Boot + JWT Security (hosted on Render)
+Open http://localhost:5173, register an account, then log in.
 
-Database: PostgreSQL (Render)
+## Environment Variables
 
-AI: LLM-powered question & feedback generation
+| Variable | Description |
+| --- | --- |
+| `JWT_SECRET` | JWT signing secret. Required, must be at least 32 characters. |
+| `AI_API_URL` | OpenAI-compatible chat completions endpoint. |
+| `AI_API_KEY` | API key for the AI provider. |
+| `VITE_API_URL` | Frontend API base URL. Leave empty in Docker (nginx proxies same-origin `/api`). Use `http://localhost:8080` for local dev. |
+| `SPRING_DATASOURCE_URL` | JDBC URL. Docker default: `jdbc:postgresql://postgres:5432/interviewdb`. |
+| `SPRING_DATASOURCE_USERNAME` | Database username. Docker default: `interview`. |
+| `SPRING_DATASOURCE_PASSWORD` | Database password. Docker default: `interview`. |
+| `SPRING_PROFILES_ACTIVE` | Set to `docker` in Compose to load `application-docker.yml`. |
 
-Deployment: Dockerized backend, cloud-hosted frontend
+Never commit real secrets. `.env` and `frontend/.env` are git-ignored; `.env.example` documents the required keys.
 
-🧪 Demo Purpose Disclaimer
+## API Examples
 
-This project is intended as:
+Register (password must be at least 6 characters; email must be valid):
 
-A portfolio project
+```bash
+curl -i -X POST http://localhost:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@example.com","password":"secret123"}'
+```
 
-A demonstration of AI integration
+Login and capture the JWT:
 
-A showcase of full-stack deployment
+```bash
+curl -s -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@example.com","password":"secret123"}'
+# => {"token":"<jwt>"}
+```
 
-It is not production-hardened and intentionally avoids strict validations to keep the demo accessible.
+Generate questions (JWT required):
+
+```bash
+curl -X POST http://localhost:8080/api/interview/questions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <jwt>" \
+  -d '{"role":"Java Backend","difficulty":"Beginner","count":5}'
+```
+
+Submit answers (JWT required; `-1` means skipped):
+
+```bash
+curl -X POST http://localhost:8080/api/interview/submit \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <jwt>" \
+  -d '{
+    "role":"Java Backend",
+    "difficulty":"Beginner",
+    "questions":[{"question":"What is JVM?","options":["A","B","C","D"],"correctOptionIndex":2}],
+    "answers":[2]
+  }'
+```
+
+Health check (public):
+
+```bash
+curl http://localhost:8080/api/health
+# => {"status":"Backend is running"}
+```
+
+## Running Tests
+
+Backend tests are unit/smoke tests and do **not** require a running PostgreSQL instance:
+
+```bash
+cd backend
+./mvnw -B verify
+```
+
+Frontend lint and production build:
+
+```bash
+cd frontend
+npm ci
+npm run lint
+npm run build
+```
+
+CI runs both job sets on every push and pull request via `.github/workflows/ci.yml`.
+
+## Known Limitations
+
+- **Client-submitted answers are trusted:** the MCQ scoring endpoint evaluates the `questions` and `answers` payload sent by the client, so a modified client could inflate its score.
+- **Free-tier AI latency:** the AI provider may experience cold starts and slow responses; generation and feedback can take several seconds and occasionally fail.
+- **No JWT refresh tokens:** access tokens expire after 1 hour and users must log in again; there is no refresh-token rotation or revocation.
