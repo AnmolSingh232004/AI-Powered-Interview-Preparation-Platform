@@ -57,7 +57,7 @@ In Docker Compose, nginx serves the built frontend and reverse-proxies `/api` to
    cp .env.example .env
    ```
 
-   Set at minimum `JWT_SECRET` (32+ characters), `AI_API_URL`, and `AI_API_KEY`.
+   Set at minimum `JWT_SECRET` (32+ characters), `AI_API_URL`, and `AI_API_KEY`. `AI_MODEL` defaults to `openai/gpt-oss-120b` when unset.
 
 2. Start everything:
 
@@ -82,6 +82,7 @@ cd backend
 export JWT_SECRET="your-very-long-secret-at-least-32-chars"
 export AI_API_URL="https://your-ai-provider/v1/chat/completions"
 export AI_API_KEY="your-api-key"
+export AI_MODEL="openai/gpt-oss-120b"
 
 export SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5432/interviewdb"
 export SPRING_DATASOURCE_USERNAME="interview"
@@ -109,6 +110,7 @@ Open http://localhost:5173, register an account, then log in.
 | `JWT_SECRET` | JWT signing secret. Required, must be at least 32 characters. |
 | `AI_API_URL` | OpenAI-compatible chat completions endpoint. |
 | `AI_API_KEY` | API key for the AI provider. |
+| `AI_MODEL` | Chat model name sent to the AI provider. Default: `openai/gpt-oss-120b`. |
 | `VITE_API_URL` | Frontend API base URL. Leave empty in Docker (nginx proxies same-origin `/api`). Use `http://localhost:8080` for local dev. |
 | `SPRING_DATASOURCE_URL` | JDBC URL. Docker default: `jdbc:postgresql://postgres:5432/interviewdb`. |
 | `SPRING_DATASOURCE_USERNAME` | Database username. Docker default: `interview`. |

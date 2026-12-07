@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
@@ -24,6 +25,9 @@ public class AIService {
 
     @Value("${ai.api.key}")
     private String apiKey;
+
+    @Value("${ai.model:openai/gpt-oss-120b}")
+    private String model = "openai/gpt-oss-120b";
 
     /* ===================== MCQ GENERATION ===================== */
 
@@ -110,7 +114,7 @@ public class AIService {
         headers.setBearerAuth(apiKey);
 
         Map<String, Object> requestBody = Map.of(
-                "model", "llama-3.1-8b-instant",
+                "model", model,
                 "messages", List.of(
                         Map.of("role", "user", "content", prompt)
                 )
@@ -119,14 +123,31 @@ public class AIService {
         HttpEntity<Map<String, Object>> entity =
                 new HttpEntity<>(requestBody, headers);
 
-        ResponseEntity<Map> response = restTemplate.postForEntity(
-                apiUrl,
-                entity,
-                Map.class
-        );
+        ResponseEntity<Map> response;
+        try {
+            response = restTemplate.postForEntity(
+                    apiUrl,
+                    entity,
+                    Map.class
+            );
+        } catch (RestClientException ex) {
+            throw new IllegalStateException(
+                    "AI service request failed: " + ex.getMessage(),
+                    ex
+            );
+        }
+
+        if (response.getBody() == null) {
+            throw new IllegalStateException("AI service returned an empty response");
+        }
+
+        List<?> choices = (List<?>) response.getBody().get("choices");
+        if (choices == null || choices.isEmpty()) {
+            throw new IllegalStateException("AI service returned an empty response");
+        }
 
         Map<String, Object> choice =
-                (Map<String, Object>) ((List<?>) response.getBody().get("choices")).get(0);
+                (Map<String, Object>) choices.get(0);
 
         Map<String, Object> message =
                 (Map<String, Object>) choice.get("message");
