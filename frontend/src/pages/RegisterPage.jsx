@@ -33,10 +33,17 @@ function RegisterPage() {
                     role
                 }),
             });
-            const data = await response.json();
+            const raw = await response.text();
 
             if (!response.ok) {
-                setError(data.message || "Register failed.");
+                let message = raw;
+                try {
+                    const data = JSON.parse(raw);
+                    message = data.message || raw;
+                } catch (parseError) {
+                    // plain text or empty response - use raw text as-is
+                }
+                setError(message || "Register failed.");
                 return;
             }
 
@@ -98,7 +105,6 @@ function RegisterPage() {
                             sx={{ mt: 2 }}
                         >
                             <MenuItem value="USER">User</MenuItem>
-                            <MenuItem value="ADMIN">Admin</MenuItem>
                         </Select>
 
                         {error && (
