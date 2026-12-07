@@ -1,15 +1,15 @@
 services:
   postgres:
-    image: postgres:15
+    image: postgres:18
     container_name: interview-postgres
     environment:
       POSTGRES_DB: interviewdb
       POSTGRES_USER: interview
       POSTGRES_PASSWORD: interview
     ports:
-      - "5433:5432"
+      - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
 
   backend:
     build: ./backend
@@ -19,15 +19,19 @@ services:
     depends_on:
       - postgres
     environment:
+      SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/interviewdb
       SPRING_DATASOURCE_USERNAME: interview
       SPRING_DATASOURCE_PASSWORD: interview
+      JWT_SECRET: ${JWT_SECRET}
+      AI_API_URL: ${AI_API_URL}
+      AI_API_KEY: ${AI_API_KEY}
 
   frontend:
     build: ./frontend
     container_name: interview-frontend
     ports:
-      - "5173:5173"
+      - "5173:80"
     depends_on:
       - backend
 

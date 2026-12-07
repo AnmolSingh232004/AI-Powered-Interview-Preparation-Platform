@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: jdbc:postgresql://postgres:5433/interviewdb
-    username: interview
-    password: interview
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/interviewdb}
+    username: ${SPRING_DATASOURCE_USERNAME:interview}
+    password: ${SPRING_DATASOURCE_PASSWORD:interview}
 
   jpa:
     hibernate:
