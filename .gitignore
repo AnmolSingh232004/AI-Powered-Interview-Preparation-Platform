@@ -1,0 +1,18 @@
+# IntelliJ
+.idea/
+*.iml
+
+# Environment secrets, never commit
+.env
+.env.*
+!.env.example
+frontend/.env
+backend/.env
+*.env
+
+# Node
+node_modules/
+dist/
+
+# Java build
+target/
