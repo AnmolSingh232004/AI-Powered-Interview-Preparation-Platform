@@ -6,6 +6,7 @@ import {
     Card,
     CardContent,
     Container,
+    Stack,
     TextField,
     Typography,
 } from "@mui/material";
@@ -21,7 +22,7 @@ function LoginPage({ setIsLoggedIn }) {
         setError("");
 
         try {
-            const response = await fetch(import.meta.env.VITE_API_URL+ "/api/auth/login", {
+            const response = await fetch(import.meta.env.VITE_API_URL + "/api/auth/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password }),
@@ -65,68 +66,85 @@ function LoginPage({ setIsLoggedIn }) {
                 minHeight: "100vh",
                 display: "flex",
                 alignItems: "center",
-                background:
-                    "radial-gradient(circle at top, #1e293b, #020617)",
+                bgcolor: "background.default",
+                px: 2,
             }}
         >
             <Container maxWidth="sm">
-                <Card sx={{ p: 4 }}>
-                    <CardContent>
-
-                        <Typography variant="h4" align="center" gutterBottom>
-                            🤖 InterviewAI
-                        </Typography>
-
+                <Card
+                    sx={{
+                        p: { xs: 3, sm: 4 },
+                        bgcolor: "#111113",
+                        border: "1px solid #27272a",
+                        borderRadius: 3,
+                        boxShadow: "none",
+                    }}
+                >
+                    <CardContent sx={{ p: 0 }}>
                         <Typography
-                            align="center"
-                            color="text.secondary"
-                            mb={4}
+                            sx={{
+                                fontSize: 20,
+                                fontWeight: 600,
+                                letterSpacing: "-0.02em",
+                                color: "#fafafa",
+                            }}
                         >
-                            Login to your account
+                            InterviewAI
+                        </Typography>
+                        <Typography sx={{ color: "text.secondary", fontSize: 14, mt: 0.5, mb: 3 }}>
+                            Sign in to continue.
                         </Typography>
 
-                        <TextField
-                            fullWidth
-                            label="Email"
-                            margin="normal"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                        />
+                        <Stack spacing={2}>
+                            <TextField
+                                fullWidth
+                                label="Email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                            />
 
-                        <TextField
-                            fullWidth
-                            type="password"
-                            label="Password"
-                            margin="normal"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                        />
+                            <TextField
+                                fullWidth
+                                type="password"
+                                label="Password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                            />
+                        </Stack>
 
                         {error && (
-                            <Typography color="error" mt={2}>
+                            <Box
+                                sx={{
+                                    mt: 2,
+                                    p: 1.5,
+                                    borderRadius: 1.5,
+                                    border: "1px solid rgba(248,113,113,0.25)",
+                                    bgcolor: "rgba(248,113,113,0.08)",
+                                    color: "#f87171",
+                                    fontSize: 13,
+                                }}
+                            >
                                 {error}
-                            </Typography>
+                            </Box>
                         )}
 
                         <Button
                             fullWidth
                             variant="contained"
                             size="large"
-                            sx={{ mt: 4 }}
+                            sx={{ mt: 3 }}
                             onClick={login}
                         >
-                            Login
+                            Sign in
                         </Button>
 
-                        {/* 🔥 NEW REGISTER REDIRECT */}
                         <Button
                             fullWidth
-                            sx={{ mt: 2 }}
+                            sx={{ mt: 1.5, color: "text.secondary", fontSize: 13 }}
                             onClick={() => navigate("/register")}
                         >
                             Don’t have an account? Register
                         </Button>
-
                     </CardContent>
                 </Card>
             </Container>

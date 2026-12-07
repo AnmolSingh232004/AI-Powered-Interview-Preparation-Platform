@@ -6,10 +6,10 @@ import {
     Card,
     CardContent,
     Container,
+    MenuItem,
+    Stack,
     TextField,
     Typography,
-    MenuItem,
-    Select
 } from "@mui/material";
 
 function RegisterPage() {
@@ -47,7 +47,7 @@ function RegisterPage() {
                 return;
             }
 
-            // After successful register → go to login
+            // After successful register -> go to login
             navigate("/login");
 
         } catch {
@@ -61,76 +61,97 @@ function RegisterPage() {
                 minHeight: "100vh",
                 display: "flex",
                 alignItems: "center",
-                background:
-                    "radial-gradient(circle at top, #1e293b, #020617)",
+                bgcolor: "background.default",
+                px: 2,
             }}
         >
             <Container maxWidth="sm">
-                <Card sx={{ p: 4 }}>
-                    <CardContent>
-
-                        <Typography variant="h4" align="center" gutterBottom>
-                            🤖 InterviewAI
-                        </Typography>
-
+                <Card
+                    sx={{
+                        p: { xs: 3, sm: 4 },
+                        bgcolor: "#111113",
+                        border: "1px solid #27272a",
+                        borderRadius: 3,
+                        boxShadow: "none",
+                    }}
+                >
+                    <CardContent sx={{ p: 0 }}>
                         <Typography
-                            align="center"
-                            color="text.secondary"
-                            mb={4}
+                            sx={{
+                                fontSize: 20,
+                                fontWeight: 600,
+                                letterSpacing: "-0.02em",
+                                color: "#fafafa",
+                            }}
                         >
-                            Create your account
+                            InterviewAI
+                        </Typography>
+                        <Typography sx={{ color: "text.secondary", fontSize: 14, mt: 0.5, mb: 3 }}>
+                            Create your account.
                         </Typography>
 
-                        <TextField
-                            fullWidth
-                            label="Email"
-                            margin="normal"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                        />
+                        <Stack spacing={2}>
+                            <TextField
+                                fullWidth
+                                label="Email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                            />
 
-                        <TextField
-                            fullWidth
-                            type="password"
-                            label="Password"
-                            margin="normal"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                        />
+                            <TextField
+                                fullWidth
+                                type="password"
+                                label="Password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                            />
 
-                        <Select
-                            fullWidth
-                            value={role}
-                            onChange={(e) => setRole(e.target.value)}
-                            sx={{ mt: 2 }}
-                        >
-                            <MenuItem value="USER">User</MenuItem>
-                        </Select>
+                            <TextField
+                                select
+                                fullWidth
+                                label="Role"
+                                value={role}
+                                onChange={(e) => setRole(e.target.value)}
+                            >
+                                <MenuItem value="USER" sx={{ fontSize: 14 }}>
+                                    User
+                                </MenuItem>
+                            </TextField>
+                        </Stack>
 
                         {error && (
-                            <Typography color="error" mt={2}>
+                            <Box
+                                sx={{
+                                    mt: 2,
+                                    p: 1.5,
+                                    borderRadius: 1.5,
+                                    border: "1px solid rgba(248,113,113,0.25)",
+                                    bgcolor: "rgba(248,113,113,0.08)",
+                                    color: "#f87171",
+                                    fontSize: 13,
+                                }}
+                            >
                                 {error}
-                            </Typography>
+                            </Box>
                         )}
 
                         <Button
                             fullWidth
                             variant="contained"
                             size="large"
-                            sx={{ mt: 4 }}
+                            sx={{ mt: 3 }}
                             onClick={register}
                         >
-                            Register
+                            Create account
                         </Button>
 
                         <Button
                             fullWidth
-                            sx={{ mt: 2 }}
+                            sx={{ mt: 1.5, color: "text.secondary", fontSize: 13 }}
                             onClick={() => navigate("/login")}
                         >
-                            Already have an account? Login
+                            Already have an account? Sign in
                         </Button>
-
                     </CardContent>
                 </Card>
             </Container>

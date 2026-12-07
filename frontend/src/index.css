@@ -1,22 +1,25 @@
 :root {
-    --bg-main: #f4f6f8;
-    --bg-card: #ffffff;
-    --bg-soft: #f8fafc;
-
-    --primary: #2563eb;
-    --primary-dark: #1d4ed8;
-    --danger: #ef4444;
-
-    --text-main: #111827;
-    --text-muted: #6b7280;
-
+    --bg-main: #09090b;
+    --bg-card: #111113;
+    --border: #27272a;
+    --text-main: #fafafa;
+    --text-muted: #a1a1aa;
     --radius: 12px;
-    --shadow-soft: 0 4px 12px rgba(0,0,0,0.08);
-    --shadow-hover: 0 8px 20px rgba(0,0,0,0.12);
 }
+
+* {
+    box-sizing: border-box;
+}
+
 body {
     margin: 0;
-    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     background-color: var(--bg-main);
     color: var(--text-main);
+    -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+    background: #fafafa;
+    color: #09090b;
 }
