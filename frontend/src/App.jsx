@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -7,13 +7,10 @@ import RegisterPage from "./pages/RegisterPage";
 
 function App() {
 
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-    // 🔹 Sync state with localStorage ONCE on app load
-    useEffect(() => {
-        const token = localStorage.getItem("token");
-        setIsLoggedIn(!!token);
-    }, []);
+    // Sync state with localStorage once on app load (lazy initializer avoids an effect)
+    const [isLoggedIn, setIsLoggedIn] = useState(
+        () => !!localStorage.getItem("token")
+    );
 
     return (
         <Routes>

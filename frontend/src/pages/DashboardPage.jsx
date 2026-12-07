@@ -21,7 +21,7 @@ const readErrorMessage = async (res, fallback) => {
     try {
         const data = JSON.parse(raw);
         return data.message || raw || fallback;
-    } catch (parseError) {
+    } catch {
         return raw || fallback;
     }
 };
@@ -96,7 +96,7 @@ function DashboardPage({ setIsLoggedIn }) {
             setAnswers(new Array(data.length).fill(-1)); // 🔥 important
             setCurrentQuestionIndex(0);
             setLoading(false);
-        } catch (err) {
+        } catch {
             setError("Unable to reach server. Please try again.");
             setLoading(false);
         }
@@ -150,7 +150,7 @@ function DashboardPage({ setIsLoggedIn }) {
 
             const data = await res.json();
             setResult(data);
-        } catch (err) {
+        } catch {
             setError("Unable to reach server. Please try again.");
         }
     };

@@ -34,7 +34,7 @@ function LoginPage({ setIsLoggedIn }) {
                 try {
                     const data = JSON.parse(raw);
                     message = data.message || raw;
-                } catch (parseError) {
+                } catch {
                     // plain text or empty response - use raw text as-is
                 }
                 setError(message || "Invalid email or password");
@@ -45,7 +45,7 @@ function LoginPage({ setIsLoggedIn }) {
             if (raw) {
                 try {
                     data = JSON.parse(raw);
-                } catch (parseError) {
+                } catch {
                     // empty or non-JSON success body
                 }
             }

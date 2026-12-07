@@ -40,7 +40,7 @@ function RegisterPage() {
                 try {
                     const data = JSON.parse(raw);
                     message = data.message || raw;
-                } catch (parseError) {
+                } catch {
                     // plain text or empty response - use raw text as-is
                 }
                 setError(message || "Register failed.");
@@ -50,7 +50,7 @@ function RegisterPage() {
             // After successful register → go to login
             navigate("/login");
 
-        } catch (err) {
+        } catch {
             setError("Unable to reach server. Please try again.");
         }
     };
